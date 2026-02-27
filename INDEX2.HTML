@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeonVerse | System Online</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- 1. CORE VARIABLES --- */
+        :root {
+            --bg-dark: #050505;
+            --bg-panel: #0f0f0f;
+            --accent: #00f3ff; /* Cyber Cyan */
+            --accent-hot: #ff0055; /* Cyber Pink */
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --border: rgba(255, 255, 255, 0.08);
+            --glass: blur(16px) saturate(180%);
+            --easing: cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; /* Hide default cursor */ }
+        
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* --- 2. CUSTOM CURSOR --- */
+        .cursor-dot, .cursor-outline {
+            position: fixed; top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot { width: 8px; height: 8px; background: var(--text-main); }
+        .cursor-outline {
+            width: 40px; height: 40px;
+            border: 1px solid var(--accent);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+        
+        /* Interactive States */
+        body:hover .cursor-outline { opacity: 1; }
+        a:hover ~ .cursor-outline, button:hover ~ .cursor-outline, .card:hover ~ .cursor-outline {
+            background: rgba(0, 243, 255, 0.1);
+            width: 60px; height: 60px;
+        }
+
+        /* --- 3. PRELOADER --- */
+        #preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 10000;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            transition: opacity 0.8s ease;
+        }
+        .loader-text { font-family: monospace; color: var(--accent); margin-top: 1rem; }
+        .loader-bar {
+            width: 200px; height: 2px; background: #333; margin-top: 10px; position: relative; overflow: hidden;
+        }
+        .loader-bar::after {
+            content: ''; position: absolute; top: 0; left: 0; height: 100%; width: 0%;
+            background: var(--accent); animation: load 1.5s ease-in-out forwards;
+        }
+        @keyframes load { 0% { width: 0%; } 100% { width: 100%; } }
+
+        /* --- 4. NAVIGATION --- */
+        nav {
+            position: fixed; top: 0; width: 100%; padding: 1.5rem 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(5, 5, 5, 0.6);
+            backdrop-filter: var(--glass);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+        }
+
+        .logo { font-size: 1.8rem; font-weight: 700; letter-spacing: -2px; text-transform: uppercase; user-select: none; }
+        .logo span { color: var(--accent); text-shadow: 0 0 10px rgba(0,243,255,0.5); }
+
+        .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+        .nav-links button { 
+            background: none; border: none; color: var(--text-main); 
+            font-size: 0.9rem; letter-spacing: 1px; transition: 0.3s;
+            text-transform: uppercase;
+        }
+        .nav-links button:hover { color: var(--accent); text-shadow: 0 0 8px var(--accent); }
+
+        .cart-trigger { position: relative; font-weight: 700; font-size: 0.9rem; background:none; border:none; color: white;}
+        .cart-count { 
+            position: absolute; top: -10px; right: -15px; 
+            background: var(--accent-hot); color: #fff; 
+            font-size: 0.7rem; padding: 2px 6px; border-radius: 4px;
+            box-shadow: 0 0 10px var(--accent-hot);
+        }
+
+        /* --- 5. HERO SECTION --- */
+        header {
+            height: 100vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center;
+            position: relative;
+            background: 
+                radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.03) 0%, transparent 60%);
+        }
+
+        h1 {
+            font-size: clamp(4rem, 10vw, 9rem);
+            line-height: 0.85; margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #fff 20%, #444 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: textGlitch 5s infinite;
+        }
+
+        @keyframes textGlitch {
+            0%, 100% { opacity: 1; }
+            98% { opacity: 1; transform: skew(0deg); }
+            98.5% { opacity: 0.8; transform: skew(10deg); }
+            99% { opacity: 1; transform: skew(0deg); }
+        }
+
+        .btn-main {
+            padding: 1.2rem 3.5rem; background: var(--text-main); color: #000;
+            border: none; font-weight: 700; font-size: 1rem; letter-spacing: 2px;
+            transition: all 0.3s var(--easing);
+            position: relative; overflow: hidden;
+            text-transform: uppercase;
+        }
+        .btn-main::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+            transition: 0.5s;
+        }
+        .btn-main:hover { 
+            background: var(--accent); 
+            box-shadow: 0 0 30px var(--accent), 0 0 60px var(--accent); 
+            transform: translateY(-2px);
+        }
+        .btn-main:hover::before { left: 100%; }
+
+        /* --- 6. PRODUCT GRID --- */
+        .products-container { padding: 8rem 5%; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 4rem; }
+
+        .card {
+            background: var(--bg-panel); border: 1px solid var(--border);
+            transition: all 0.4s var(--easing); cursor: none;
+            position: relative; overflow: hidden;
+        }
+        .card::after {
+            content: ''; position: absolute; inset: 0; 
+            border: 1px solid var(--accent); opacity: 0; transition: 0.3s;
+        }
+        
+        .card:hover { transform: translateY(-15px) scale(1.02); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5); }
+        .card:hover::after { opacity: 1; }
+        .card:hover .card-img { transform: scale(1.1); filter: grayscale(0%); }
+
+        .card-img-wrapper { width: 100%; height: 450px; overflow: hidden; position: relative; }
+        .card-img { 
+            width: 100%; height: 100%; object-fit: cover; 
+            transition: transform 0.8s var(--easing), filter 0.8s;
+            filter: grayscale(100%) contrast(1.2);
+        }
+
+        .card-info { padding: 2rem; position: relative; z-index: 2; background: var(--bg-panel); }
+        .card-title { font-size: 1.4rem; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
+        .card-price { color: var(--accent); font-weight: 700; font-size: 1.2rem; display: block; margin-bottom: 1rem;}
+        
+        /* --- 7. MODAL --- */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px); z-index: 1100; opacity: 0; pointer-events: none;
+            transition: 0.4s;
+        }
+        .overlay.active { opacity: 1; pointer-events: all; }
+
+        .product-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -40%);
+            width: 90%; max-width: 1100px; height: 85vh;
+            background: #0a0a0a; border: 1px solid #333;
+            display: grid; grid-template-columns: 1.2fr 1fr;
+            z-index: 1200; opacity: 0; pointer-events: none;
+            transition: all 0.6s var(--easing);
+            box-shadow: 0 0 100px rgba(0, 243, 255, 0.1);
+        }
+        .product-modal.active { opacity: 1; pointer-events: all; transform: translate(-50%, -50%); }
+
+        .modal-img { width: 100%; height: 100%; object-fit: cover; border-right: 1px solid #222; }
+        .modal-details { padding: 4rem; display: flex; flex-direction: column; justify-content: center; }
+        .close-modal { position: absolute; top: 2rem; right: 2rem; background: none; border: none; color: #fff; font-size: 2rem; transition: 0.3s; }
+        .close-modal:hover { color: var(--accent); transform: rotate(90deg); }
+
+        .size-selector { display: flex; gap: 1rem; margin: 2rem 0; }
+        .size-btn { 
+            width: 50px; height: 50px; border: 1px solid #333; background: #000; color: #666;
+            transition: 0.3s; font-weight: bold;
+        }
+        .size-btn:hover { border-color: #fff; color: #fff; }
+        .size-btn.selected { 
+            border-color: var(--accent); background: rgba(0,243,255,0.1); 
+            color: var(--accent); box-shadow: 0 0 15px rgba(0,243,255,0.2);
+        }
+
+        /* --- 8. CART SIDEBAR --- */
+        .cart-sidebar {
+            position: fixed; top: 0; right: 0; width: 450px; height: 100%;
+            background: #080808; border-left: 1px solid var(--border);
+            z-index: 1300; transform: translateX(100%);
+            transition: transform 0.6s var(--easing);
+            display: flex; flex-direction: column;
+            box-shadow: -20px 0 50px rgba(0,0,0,0.8);
+        }
+        .cart-sidebar.active { transform: translateX(0); }
+
+        .cart-header { padding: 2.5rem; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center;}
+        .cart-items { flex: 1; padding: 2.5rem; overflow-y: auto; }
+        
+        .cart-item { display: flex; gap: 1.5rem; margin-bottom: 2rem; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+        
+        .cart-item img { width: 90px; height: 110px; object-fit: cover; border: 1px solid #333; }
+        .remove-btn { color: #555; font-size: 0.8rem; background:none; border:none; text-decoration: underline; margin-top: 5px; transition: 0.3s; }
+        .remove-btn:hover { color: var(--accent-hot); }
+
+        .cart-footer { padding: 2.5rem; border-top: 1px solid #222; background: #0c0c0c; }
+        .cart-total-row { display: flex; justify-content: space-between; font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; }
+
+        /* --- 9. CHECKOUT FORM --- */
+        .checkout-view { display: none; padding: 2rem; height: 100%; flex-direction: column; background: #080808; }
+        .checkout-view.active { display: flex; animation: fadeIn 0.5s ease; }
+        
+        .input-group { margin-bottom: 1.5rem; }
+        .input-group label { display: block; font-size: 0.75rem; color: var(--accent); margin-bottom: 0.5rem; letter-spacing: 1px; text-transform: uppercase;}
+        .input-field { 
+            width: 100%; padding: 1.2rem; background: #111; 
+            border: 1px solid #333; color: #fff; outline: none; 
+            transition: 0.3s; font-family: inherit;
+        }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 15px rgba(0,243,255,0.1); }
+
+        /* --- 10. TOAST NOTIFICATION --- */
+        .toast {
+            position: fixed; bottom: 3rem; right: 3rem;
+            background: #000; border: 1px solid var(--accent);
+            color: var(--accent); padding: 1rem 2rem;
+            font-weight: bold; transform: translateY(200%);
+            transition: transform 0.5s var(--easing);
+            z-index: 2000; box-shadow: 0 0 20px rgba(0,243,255,0.2);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .toast.active { transform: translateY(0); }
+        .toast::before { content: '✓'; font-size: 1.2rem; }
+
+        @media (max-width: 900px) {
+            .product-modal { grid-template-columns: 1fr; height: 100vh; overflow-y: auto; max-width: 100%; border: none;}
+            .modal-img { height: 40vh; }
+            .cart-sidebar { width: 100%; }
+            h1 { font-size: 3.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="preloader">
+        <div class="logo" style="font-size: 3rem;">NEON<span>VERSE</span></div>
+        <div class="loader-bar"></div>
+        <div class="loader-text">INITIALIZING SYSTEMS...</div>
+    </div>
+
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-outline" id="cursor-outline"></div>
+
+    <div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+    <div class="toast" id="toast">ITEM SECURED</div>
+
+    <nav>
+        <div class="logo">Neon<span>Verse</span>.</div>
+        <ul class="nav-links">
+            <li><button onclick="scrollToSection('home')">Home</button></li>
+            <li><button onclick="scrollToSection('shop')">Collection 01</button></li>
+        </ul>
+        <button class="cart-trigger" onclick="toggleCart()">
+            CART <span class="cart-count" id="cartCount">0</span>
+        </button>
+    </nav>
+
+    <header id="home">
+        <p style="color: var(--accent); letter-spacing: 4px; font-size: 0.9rem; margin-bottom: 1rem;">EST. 2077</p>
+        <h1>BEYOND<br>REALITY</h1>
+        <p style="color: var(--text-muted); margin-bottom: 3rem; max-width: 500px; line-height: 1.6;">
+            High-fidelity streetwear engineered for the digital frontier. 
+            Limited edition drops. No restocks.
+        </p>
+        <button class="btn-main" onclick="scrollToSection('shop')">ACCESS SHOP</button>
+    </header>
+
+    <section class="products-container" id="shop">
+        <div class="grid" id="productGrid"></div>
+    </section>
+
+    <div class="product-modal" id="productModal">
+        <button class="close-modal" onclick="closeAll()">&times;</button>
+        <img src="" alt="" class="modal-img" id="modalImg">
+        <div class="modal-details">
+            <h4 style="color:var(--accent); letter-spacing:2px; margin-bottom:1rem;">RESTRICTED ACCESS // LEVEL 5</h4>
+            <h2 id="modalTitle" style="font-size: 3rem; line-height:1; margin-bottom: 1rem; text-transform: uppercase;">Product Name</h2>
+            <p id="modalPrice" style="color: #fff; font-size: 2rem; font-weight:300; margin-bottom: 2rem;">$000</p>
+            
+            <p id="modalDesc" style="color: #888; line-height: 1.8; margin-bottom: 2rem; border-left: 2px solid #333; padding-left: 1rem;">
+                Description goes here.
+            </p>
+            
+            <p style="font-size: 0.8rem; color: #555; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Select Size Configuration:</p>
+            <div class="size-selector" id="sizeSelector">
+                <button class="size-btn" onclick="selectSize('S', this)">S</button>
+                <button class="size-btn" onclick="selectSize('M', this)">M</button>
+                <button class="size-btn" onclick="selectSize('L', this)">L</button>
+                <button class="size-btn" onclick="selectSize('XL', this)">XL</button>
+            </div>
+
+            <button class="btn-main" style="width: 100%;" onclick="addToCartFromModal()">ADD TO LOADOUT</button>
+        </div>
+    </div>
+
+    <div class="cart-sidebar" id="cartSidebar">
+        <div id="cartView" style="height: 100%; display: flex; flex-direction: column;">
+            <div class="cart-header">
+                <h2 style="font-size: 1.5rem;">INVENTORY</h2>
+                <button onclick="toggleCart()" style="background:none; border:none; color:#fff; font-size: 1.5rem; cursor: none;">&times;</button>
+            </div>
+            <div class="cart-items" id="cartItemsContainer"></div>
+            <div class="cart-footer">
+                <div class="cart-total-row">
+                    <span style="font-size: 1rem; color: #888; text-transform: uppercase; letter-spacing: 1px;">Total Credits</span>
+                    <span id="cartTotal" style="color: var(--accent);">$0.00</span>
+                </div>
+                <button class="btn-main" style="width: 100%;" onclick="goToCheckout()">INITIALIZE CHECKOUT</button>
+            </div>
+        </div>
+
+        <div class="checkout-view" id="checkoutView">
+            <div class="cart-header" style="padding-left:0; padding-right:0; border: none;">
+                <button onclick="backToCart()" style="background:none; border:none; color:var(--text-muted); cursor: none;">← RETURN</button>
+                <h2>PAYMENT LINK</h2>
+            </div>
+            <form onsubmit="event.preventDefault(); alert('TRANSACTION COMPLETE. WELCOME TO THE NEONVERSE.'); window.location.reload();">
+                <div class="input-group">
+                    <label>Digital ID (Email)</label>
+                    <input type="email" class="input-field" placeholder="user@net.com" required>
+                </div>
+                <div class="input-group">
+                    <label>Drop Coordinates (Address)</label>
+                    <input type="text" class="input-field" placeholder="Sector 7G..." required>
+                </div>
+                <div class="input-group">
+                    <label>Credit Chip</label>
+                    <input type="text" class="input-field" placeholder="0000 0000 0000 0000" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="input-group">
+                        <label>Valid Thru</label>
+                        <input type="text" class="input-field" placeholder="MM/YY" required>
+                    </div>
+                    <div class="input-group">
+                        <label>CVC</label>
+                        <input type="text" class="input-field" placeholder="123" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-main" style="width: 100%; margin-top: auto;">AUTHORIZE <span id="checkoutTotal">$0.00</span></button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA WITH UNIQUE LORE ---
+        const products = [
+            { 
+                id: 1, 
+                name: "Spectre Bomber", 
+                price: 240, 
+                img: "https://www.offwrld-techwear.com/cdn/shop/files/futuristicbomberjacket-3.png?v=1683114649&width=1200",
+                desc: "Ballistic nylon shell with thermal regulation weave. Features hidden faraday pockets for encrypted data drives. The standard issue for night-ops."
+            },
+            { 
+                id: 2, 
+                name: "Neon Stride V2", 
+                price: 220, 
+                img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
+                desc: "Anti-gravity polymer soles with reactive LED piping. Designed for silent movement across urban concrete and steel structures."
+            },
+            { 
+                id: 3, 
+                name: "Void Hoodie", 
+                price: 110, 
+                img: "https://media-assets.grailed.com/prd/listing/temp/7857c9fd2d69437ab9eb82513f448ac5",
+                desc: "Vantablack-inspired dye absorbs 99% of visible light. Includes acoustic dampening hood structure to drown out city noise."
+            },
+            { 
+                id: 4, 
+                name: "Nomad Vest", 
+                price: 145, 
+                img: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80",
+                desc: "Modular attachment system for tech accessories. Reinforced kevlar stitching for high-stress scenarios. Lightweight but armored."
+            },
+            { 
+                id: 5, 
+                name: "Tech Cargo", 
+                price: 130, 
+                img: "https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=800&q=80",
+                desc: "Water-repellant hydrophobic weave. Six secure pockets with magnetic locks. Tapered fit for maximum mobility."
+            },
+            { 
+                id: 6, 
+                name: "Ocular Frame", 
+                price: 85, 
+                img: "https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=800&q=80",
+                desc: "AR-ready frames with blue-light filtering lenses. Lightweight titanium construction. Compatible with most HUD interfaces."
+            }
+        ];
+
+        let cart = [];
+        let activeProduct = null;
+        let currentSize = 'M'; // Default
+
+        // --- 2. CURSOR FOLLOW LOGIC ---
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorOutline = document.getElementById('cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+
+            // Dot moves instantly
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+
+            // Outline moves with lag (animation in CSS)
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        // --- 3. PRELOADER LOGIC ---
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('preloader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('preloader').style.display = 'none';
+                }, 800);
+            }, 1500); // Fake load time
+        });
+
+        // --- 4. RENDER GRID ---
+        const grid = document.getElementById('productGrid');
+        grid.innerHTML = products.map(p => `
+            <div class="card" onclick="openProduct(${p.id})">
+                <div class="card-img-wrapper">
+                    <img src="${p.img}" class="card-img" alt="${p.name}">
+                </div>
+                <div class="card-info">
+                    <h3 class="card-title">${p.name}</h3>
+                    <span class="card-price">$${p.price}</span>
+                </div>
+            </div>
+        `).join('');
+
+        // --- 5. MODAL & SIZE LOGIC ---
+        function openProduct(id) {
+            activeProduct = products.find(p => p.id === id);
+            
+            // Populate Modal
+            document.getElementById('modalImg').src = activeProduct.img;
+            document.getElementById('modalTitle').innerText = activeProduct.name;
+            document.getElementById('modalPrice').innerText = `$${activeProduct.price}`;
+            document.getElementById('modalDesc').innerText = activeProduct.desc;
+            
+            // Reset Size
+            currentSize = 'M';
+            updateSizeBtns();
+            
+            document.getElementById('overlay').classList.add('active');
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        function selectSize(size, btnElement) {
+            currentSize = size;
+            updateSizeBtns();
+        }
+
+        function updateSizeBtns() {
+            const btns = document.querySelectorAll('.size-btn');
+            btns.forEach(btn => {
+                btn.classList.remove('selected');
+                if(btn.innerText === currentSize) btn.classList.add('selected');
+            });
+        }
+
+        function closeAll() {
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('productModal').classList.remove('active');
+            document.getElementById('cartSidebar').classList.remove('active');
+        }
+
+        // --- 6. CART LOGIC ---
+        function addToCartFromModal() {
+            if(!activeProduct) return;
+            
+            // Add unique item instance with size
+            const cartItem = {
+                ...activeProduct,
+                selectedSize: currentSize,
+                cartId: Date.now() // Unique ID for removal
+            };
+
+            cart.push(cartItem);
+            updateCartUI();
+            closeAll();
+            
+            // Show Toast
+            const toast = document.getElementById('toast');
+            toast.innerText = `ADDED: ${activeProduct.name} [${currentSize}]`;
+            toast.classList.add('active');
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        function updateCartUI() {
+            document.getElementById('cartCount').innerText = cart.length;
+            const container = document.getElementById('cartItemsContainer');
+            
+            if(cart.length === 0) {
+                container.innerHTML = `<p style="color:#444; text-align:center; margin-top:3rem;">// NO INVENTORY DETECTED</p>`;
+                document.getElementById('cartTotal').innerText = "$0.00";
+            } else {
+                let total = 0;
+                container.innerHTML = cart.map((item, index) => {
+                    total += item.price;
+                    return `
+                        <div class="cart-item">
+                            <img src="${item.img}" alt="${item.name}">
+                            <div style="display:flex; flex-direction:column; justify-content:center;">
+                                <h4 style="font-size:1.1rem;">${item.name}</h4>
+                                <p style="color:var(--text-muted); font-size:0.9rem;">Size: <span style="color:#fff;">${item.selectedSize}</span></p>
+                                <p style="color:var(--accent); font-weight:bold; margin-top:5px;">$${item.price}</p>
+                                <button class="remove-btn" onclick="removeItem(${index})">Eject Item</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                document.getElementById('cartTotal').innerText = `$${total.toFixed(2)}`;
+                document.getElementById('checkoutTotal').innerText = `$${total.toFixed(2)}`;
+            }
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function toggleCart() {
+            const sidebar = document.getElementById('cartSidebar');
+            const overlay = document.getElementById('overlay');
+            if(sidebar.classList.contains('active')) {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+            } else {
+                sidebar.classList.add('active');
+                overlay.classList.add('active');
+                document.getElementById('cartView').style.display = 'flex';
+                document.getElementById('checkoutView').classList.remove('active');
+            }
+        }
+
+        // --- 7. CHECKOUT ---
+        function goToCheckout() {
+            if(cart.length === 0) return alert("INVENTORY EMPTY. UNABLE TO PROCEED.");
+            document.getElementById('cartView').style.display = 'none';
+            document.getElementById('checkoutView').classList.add('active');
+        }
+
+        function backToCart() {
+            document.getElementById('checkoutView').classList.remove('active');
+            document.getElementById('cartView').style.display = 'flex';
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
